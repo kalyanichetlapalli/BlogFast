@@ -1,0 +1,56 @@
+# Performance Test Configuration for BlogFast Frontend
+# Note: Requires: npm install --save-dev artillery
+# 
+# To run: npx artillery run artillery-config.yml
+
+config:
+  target: "http://localhost:5000"
+  phases:
+    - duration: 60
+      arrivalRate: 5
+      name: "Warm up"
+    - duration: 120
+      arrivalRate: 10
+      name: "Sustained load"
+    - duration: 60
+      arrivalRate: 20
+      name: "Peak load"
+  processor: "./artillery-processor.js"
+
+scenarios:
+  - name: "View posts and navigate"
+    weight: 70
+    flow:
+      - get:
+          url: "/"
+      - think: 2
+      - get:
+          url: "/api-proxy/api/posts"
+      - think: 3
+
+  - name: "Create a post"
+    weight: 20
+    flow:
+      - post:
+          url: "/api-proxy/api/posts"
+          json:
+            title: "Load Test Post {{ $randomString() }}"
+            content: "This is a performance test post"
+            author: "LoadTester"
+      - think: 1
+      - get:
+          url: "/api-proxy/api/posts"
+
+  - name: "Read and update post"
+    weight: 10
+    flow:
+      - get:
+          url: "/api-proxy/api/posts"
+      - think: 2
+      - put:
+          url: "/api-proxy/api/posts/1"
+          json:
+            title: "Updated Title"
+            content: "Updated content"
+            author: "UpdateTester"
+      - think: 1
